@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kembara Matematik Kanak-Kanak</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background: linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            overflow: hidden;
+        }
+        .title-font {
+            font-family: 'Fredoka One', cursive;
+        }
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 2rem;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            transform: translateY(0);
+            transition: all 0.3s ease;
+        }
+        .bubble {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: -1;
+            animation: float 10s infinite ease-in-out;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0) translateX(0); }
+            50% { transform: translateY(-100px) translateX(50px); }
+        }
+        .correct-anim {
+            animation: bounce 0.5s cubic-bezier(0.36, 0, 0.66, -0.56) iteration-count: 1;
+        }
+        @keyframes bounce {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        .shake {
+            animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
+        }
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+    </style>
+</head>
+<body class="p-4">
+    <!-- Latar Belakang Gelembung -->
+    <div id="bg-elements"></div>
+
+    <div class="card w-full max-w-md p-8 text-center relative overflow-hidden">
+        <!-- Skrin Mula -->
+        <div id="start-screen" class="block">
+            <h1 class="title-font text-4xl text-blue-600 mb-2">🚀 Kembara Matematik</h1>
+            
+            <!-- Paparan Markah Tertinggi -->
+            <div class="bg-yellow-100 border-2 border-yellow-300 rounded-xl p-2 mb-6 inline-block px-4">
+                <span class="text-yellow-700 font-bold">🏆 Markah Tertinggi: </span>
+                <span id="high-score-display" class="font-bold text-yellow-800">0</span>
+            </div>
+
+            <p class="text-gray-600 mb-6 font-bold">Sedia untuk cabaran baru?</p>
+            
+            <div class="space-y-3">
+                <button onclick="startGame('easy')" class="w-full bg-green-400 hover:bg-green-500 text-white font-bold py-4 rounded-2xl shadow-lg transition transform hover:scale-105">
+                    MUDAH 😊 (Tambah & Tolak)
+                </button>
+                <button onclick="startGame('medium')" class="w-full bg-yellow-400 hover:bg-yellow-500 text-white font-bold py-4 rounded-2xl shadow-lg transition transform hover:scale-105">
+                    SEDERHANA 🤔 (Hingga 50)
+                </button>
+                <button onclick="startGame('hard')" class="w-full bg-red-400 hover:bg-red-500 text-white font-bold py-4 rounded-2xl shadow-lg transition transform hover:scale-105">
+                    SUKAR 🔥 (Darab & Bahagi)
+                </button>
+            </div>
+
+            <button onclick="resetHighScore()" class="mt-6 text-xs text-gray-400 hover:text-red-400 transition underline">
+                Padam Rekod Markah
+            </button>
+        </div>
+
+        <!-- Skrin Permainan -->
+        <div id="game-screen" class="hidden">
+            <div class="flex justify-between items-center mb-6">
+                <div class="bg-blue-100 px-4 py-2 rounded-full font-bold text-blue-600">
+                    Mata: <span id="score">0</span>
+                </div>
+                <div id="timer-container" class="bg-red-100 px-4 py-2 rounded-full font-bold text-red-600">
+                    ⏱️ <span id="timer">30</span>s
+                </div>
+            </div>
+
+            <div id="question-box" class="mb-8">
+                <div id="math-question" class="title-font text-6xl text-gray-800 mb-4">2 + 2</div>
+                <p class="text-gray-400">Pilih jawapan yang betul:</p>
+            </div>
+
+            <div id="options-grid" class="grid grid-cols-2 gap-4">
+                <!-- Butang jawapan akan dijana di sini -->
+            </div>
+        </div>
+
+        <!-- Skrin Tamat -->
+        <div id="end-screen" class="hidden">
+            <h2 class="title-font text-3xl text-purple-600 mb-2">Hebat! 🎉</h2>
+            <p class="text-gray-600 mb-2">Skor anda:</p>
+            <div class="text-6xl title-font text-yellow-500 mb-4" id="final-score">0</div>
+            
+            <div id="new-record-msg" class="hidden bg-green-100 text-green-700 font-bold py-2 px-4 rounded-full mb-6 animate-bounce">
+                🌟 REKOD BARU! 🌟
+            </div>
+
+            <p class="text-gray-600 mb-8 font-bold" id="score-comment">Bagus sekali!</p>
+            
+            <button onclick="location.reload()" class="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-4 rounded-2xl shadow-lg transition">
+                Main Lagi 🔄
+            </button>
+        </div>
+
+        <!-- Mesej Maklum Balas -->
+        <div id="feedback" class="absolute inset-0 flex items-center justify-center pointer-events-none opacity-0 transition-opacity duration-300">
+            <span id="feedback-text" class="title-font text-5xl"></span>
+        </div>
+    </div>
+
+    <script>
+        let score = 0;
+        let timeLeft = 30;
+        let timerId = null;
+        let currentAnswer = 0;
+        let difficulty = 'easy';
+        let highScore = localStorage.getItem('kembaraMatematikScore') || 0;
+
+        // Paparkan markah tertinggi pada mulanya
+        document.getElementById('high-score-display').innerText = highScore;
+
+        function createBubbles() {
+            const container = document.getElementById('bg-elements');
+            for (let i = 0; i < 15; i++) {
+                const bubble = document.createElement('div');
+                bubble.className = 'bubble';
+                const size = Math.random() * 100 + 50 + 'px';
+                bubble.style.width = size;
+                bubble.style.height = size;
+                bubble.style.left = Math.random() * 100 + 'vw';
+                bubble.style.top = Math.random() * 100 + 'vh';
+                bubble.style.animationDelay = Math.random() * 5 + 's';
+                bubble.style.animationDuration = Math.random() * 5 + 10 + 's';
+                container.appendChild(bubble);
+            }
+        }
+
+        function startGame(level) {
+            difficulty = level;
+            score = 0;
+            timeLeft = 30;
+            document.getElementById('score').innerText = score;
+            document.getElementById('timer').innerText = timeLeft;
+            
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            
+            generateQuestion();
+            startTimer();
+        }
+
+        function startTimer() {
+            timerId = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timer').innerText = timeLeft;
+                
+                if (timeLeft <= 5) {
+                    document.getElementById('timer-container').classList.add('animate-pulse');
+                }
+
+                if (timeLeft <= 0) {
+                    endGame();
+                }
+            }, 1000);
+        }
+
+        function generateQuestion() {
+            let num1, num2, operator;
+            const ops = difficulty === 'easy' ? ['+', '-'] : 
+                        difficulty === 'medium' ? ['+', '-', '*'] : 
+                        ['+', '-', '*', '/'];
+
+            operator = ops[Math.floor(Math.random() * ops.length)];
+
+            if (difficulty === 'easy') {
+                num1 = Math.floor(Math.random() * 10) + 1;
+                num2 = Math.floor(Math.random() * 10) + 1;
+            } else if (difficulty === 'medium') {
+                num1 = Math.floor(Math.random() * 30) + 5;
+                num2 = Math.floor(Math.random() * 20) + 1;
+            } else {
+                num1 = Math.floor(Math.random() * 50) + 10;
+                num2 = Math.floor(Math.random() * 12) + 1;
+            }
+
+            if (operator === '-' && num1 < num2) [num1, num2] = [num2, num1];
+
+            if (operator === '/') {
+                currentAnswer = Math.floor(Math.random() * 10) + 1;
+                num2 = Math.floor(Math.random() * 10) + 1;
+                num1 = currentAnswer * num2;
+            } else {
+                let evalOp = operator === 'x' || operator === '*' ? '*' : operator;
+                currentAnswer = eval(`${num1} ${evalOp} ${num2}`);
+            }
+
+            const displayOp = operator === '*' ? '×' : (operator === '/' ? '÷' : operator);
+            document.getElementById('math-question').innerText = `${num1} ${displayOp} ${num2}`;
+
+            generateOptions(currentAnswer);
+        }
+
+        function generateOptions(correct) {
+            const grid = document.getElementById('options-grid');
+            grid.innerHTML = '';
+            
+            let options = [correct];
+            while (options.length < 4) {
+                let offset = Math.floor(Math.random() * 10) + 1;
+                let wrong = Math.random() > 0.5 ? correct + offset : correct - offset;
+                if (wrong < 0) wrong = Math.abs(wrong) + 1;
+                if (!options.includes(wrong)) options.push(wrong);
+            }
+
+            options.sort(() => Math.random() - 0.5);
+
+            options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = "bg-white border-4 border-blue-200 hover:border-blue-400 text-blue-600 text-3xl font-bold py-6 rounded-2xl transition shadow-md active:scale-95";
+                btn.innerText = opt;
+                btn.onclick = () => checkAnswer(opt, btn);
+                grid.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(selected, btn) {
+            const feedback = document.getElementById('feedback');
+            const feedbackText = document.getElementById('feedback-text');
+            const card = document.querySelector('.card');
+
+            if (selected === currentAnswer) {
+                score += (difficulty === 'easy' ? 10 : (difficulty === 'medium' ? 20 : 30));
+                document.getElementById('score').innerText = score;
+                
+                feedbackText.innerText = "✅ BETUL!";
+                feedbackText.className = "title-font text-5xl text-green-500";
+                card.classList.add('correct-anim');
+                
+                setTimeout(() => {
+                    card.classList.remove('correct-anim');
+                    generateQuestion();
+                }, 500);
+            } else {
+                feedbackText.innerText = "❌ SALAH!";
+                feedbackText.className = "title-font text-5xl text-red-500";
+                card.classList.add('shake');
+                btn.classList.add('bg-red-50', 'border-red-400', 'text-red-600');
+                
+                setTimeout(() => {
+                    card.classList.remove('shake');
+                }, 400);
+            }
+
+            feedback.style.opacity = "1";
+            setTimeout(() => feedback.style.opacity = "0", 600);
+        }
+
+        function endGame() {
+            clearInterval(timerId);
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('end-screen').classList.remove('hidden');
+            document.getElementById('final-score').innerText = score;
+
+            // Semak Markah Tertinggi
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('kembaraMatematikScore', highScore);
+                document.getElementById('new-record-msg').classList.remove('hidden');
+            }
+
+            let comment = "";
+            if (score > 250) comment = "Luar biasa! Anda pakar matematik! 👑";
+            else if (score > 150) comment = "Bagus sekali! Hampir jadi pakar! ⭐";
+            else if (score > 50) comment = "Usaha yang baik! Cuba lagi! 💪";
+            else comment = "Mari berlatih lagi supaya lebih pantas! 😊";
+            
+            document.getElementById('score-comment').innerText = comment;
+        }
+
+        function resetHighScore() {
+            if(confirm("Padam semua rekod markah?")) {
+                localStorage.removeItem('kembaraMatematikScore');
+                highScore = 0;
+                document.getElementById('high-score-display').innerText = 0;
+            }
+        }
+
+        window.onload = createBubbles;
+    </script>
+</body>
+</html>
